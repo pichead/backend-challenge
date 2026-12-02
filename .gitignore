@@ -1,0 +1,20 @@
+# binaries
+/bin/
+*.exe
+*.test
+*.out
+
+# env and secrets
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# go
+coverage.txt
+coverage.html

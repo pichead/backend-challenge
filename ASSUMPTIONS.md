@@ -1,0 +1,39 @@
+# Assumptions and design decisions
+
+Decisions made before implementation. They are revised as the work proceeds; each change is noted in the commit that makes it.
+
+## Framework
+
+- The brief only asks for a RESTful API in Go, so Fiber is used instead of `net/http`.
+- Business logic does not import Fiber or the Mongo driver (ports and adapters), so the framework can be swapped and the logic tested with fakes.
+
+## Authentication
+
+- Access token: JWT signed with HS256 as required by the brief. Short lifetime (planned 15 minutes). The verifier pins the algorithm to HS256 and requires `exp`.
+- The signing secret comes from the environment. The service refuses to start if it is missing or shorter than 32 bytes.
+- Refresh token (extra, not in the brief): a random opaque string, not a JWT.
+  - Only its SHA-256 hash is stored in MongoDB.
+  - Every refresh issues a new pair and revokes the old token (rotation).
+  - Re-using a revoked refresh token revokes the whole token family (assumed theft).
+  - Logout revokes the family. A TTL index removes expired records.
+- Login failures return one generic error, so a caller cannot tell whether an email exists.
+- Passwords are hashed with bcrypt (inputs longer than 72 bytes are rejected, because bcrypt ignores the rest).
+
+## Users
+
+- `email` is unique. Uniqueness is enforced by a MongoDB unique index and by mapping the duplicate-key error, not only by a check in code, to stay correct under concurrent requests.
+- Password hashes are never returned in any response.
+- Update accepts `name` and `email` only, as in the brief.
+
+## Background task
+
+- A goroutine logs the total number of users every 10 seconds. It stops when the application context is cancelled (graceful shutdown).
+
+## Part 2 (Lottery Search)
+
+- A design document only, no code, as the brief requires.
+- Assumption: 10 million tickets, each a 6-digit number. Numbers can repeat across tickets, so a ticket is not the same thing as a distinct number.
+
+## Not verified yet
+
+- Library versions (Fiber, MongoDB driver, JWT library) are chosen when each is added, and the Go toolchain installed here is checked for compatibility at that time.
