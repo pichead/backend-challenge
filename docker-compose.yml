@@ -30,6 +30,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
     ports:
       - "${API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   mongo-data:
