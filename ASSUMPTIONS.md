@@ -22,6 +22,8 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 ## Users
 
 - `email` is unique. Uniqueness is enforced by a MongoDB unique index and by mapping the duplicate-key error, not only by a check in code, to stay correct under concurrent requests.
+- Emails are trimmed and lower-cased before validation, storage and lookup, so `Ann@x.com` and `ann@x.com` are the same user.
+- Name: 1-100 characters after trimming. Password: 8-72 bytes.
 - Password hashes are never returned in any response.
 - Update accepts `name` and `email` only, as in the brief.
 
