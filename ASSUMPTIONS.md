@@ -21,6 +21,10 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 - Refresh rotation is made safe against concurrent use: the store revokes a token with one atomic compare-and-set, so if two requests present the same token only one succeeds, and the other counts as re-use and revokes the family.
 - A refresh token whose user no longer exists is rejected and its family revoked.
 - Logout is idempotent: an unknown or empty token is not an error.
+- Collections: `users` (unique index on `email`) and `refresh_tokens` (the token hash is the `_id`; index on `family_id`; TTL index on `expires_at`). MongoDB removes expired records about a minute late, so the service still checks expiry itself.
+- A malformed user ID (not a 24-character hex ObjectID) is treated as "not found", not as a server error.
+- `Revoke` on the refresh token store is one conditional `UpdateOne` (`revoked_at` must be null), which MongoDB applies atomically; the integration tests run 20 concurrent revokes and refreshes and expect exactly one winner.
+- Integration tests are behind the `integration` build tag and use a throw-away database per test: `make test-integration`. Set `MONGO_HOST_PORT` in `.env` if port 27017 is already taken.
 - Login failures return one generic error, so a caller cannot tell whether an email exists.
 - Passwords are hashed with bcrypt (inputs longer than 72 bytes are rejected, because bcrypt ignores the rest).
 
