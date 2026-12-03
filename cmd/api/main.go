@@ -16,6 +16,7 @@ import (
 	"github.com/pichead/backend-challenge/internal/adapter/mongodb"
 	"github.com/pichead/backend-challenge/internal/config"
 	"github.com/pichead/backend-challenge/internal/service"
+	"github.com/pichead/backend-challenge/internal/worker"
 )
 
 const (
@@ -64,13 +65,28 @@ func run() error {
 		return err
 	}
 
-	users := service.NewUserService(mongodb.NewUserRepository(db.Database()), bcrypt.New(0))
+	userRepo := mongodb.NewUserRepository(db.Database())
+	users := service.NewUserService(userRepo, bcrypt.New(0))
 	issuer, err := jwt.NewIssuer(cfg.JWTSecret, accessTokenTTL, time.Now)
 	if err != nil {
 		return err
 	}
 	auth := service.NewAuthService(users, issuer, mongodb.NewRefreshTokenStore(db.Database()),
 		service.SystemClock{}, service.DefaultRefreshTTL)
+
+	// The counter shares the process context, so it stops on Ctrl+C or SIGTERM.
+	// This defer is registered after the database one, so it runs first: the job
+	// has finished before the connection is closed.
+	counterDone := make(chan struct{})
+	counterCtx, stopCounter := context.WithCancel(ctx)
+	go func() {
+		defer close(counterDone)
+		worker.UserCounter{Counter: userRepo}.Run(counterCtx)
+	}()
+	defer func() {
+		stopCounter()
+		<-counterDone
+	}()
 
 	app := apphttp.NewApp(db, apphttp.Deps{Users: users, Auth: auth})
 

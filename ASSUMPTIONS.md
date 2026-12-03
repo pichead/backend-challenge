@@ -45,6 +45,9 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 ## Background task
 
 - A goroutine logs the total number of users every 10 seconds. It stops when the application context is cancelled (graceful shutdown).
+  - The first line appears after the first 10 seconds, not at start-up.
+  - Each count has a 5 second timeout. A failed or timed-out count is logged and the job keeps running.
+  - On shutdown the job is stopped and awaited before the database connection is closed.
 
 ## Part 2 (Lottery Search)
 
