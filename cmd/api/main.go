@@ -10,14 +10,18 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/pichead/backend-challenge/internal/adapter/bcrypt"
 	apphttp "github.com/pichead/backend-challenge/internal/adapter/http"
+	"github.com/pichead/backend-challenge/internal/adapter/jwt"
 	"github.com/pichead/backend-challenge/internal/adapter/mongodb"
 	"github.com/pichead/backend-challenge/internal/config"
+	"github.com/pichead/backend-challenge/internal/service"
 )
 
 const (
 	connectTimeout  = 10 * time.Second
 	shutdownTimeout = 10 * time.Second
+	accessTokenTTL  = 15 * time.Minute
 )
 
 func main() {
@@ -56,7 +60,19 @@ func run() error {
 		}
 	}()
 
-	app := apphttp.NewApp(db)
+	if err := mongodb.EnsureIndexes(connectCtx, db.Database()); err != nil {
+		return err
+	}
+
+	users := service.NewUserService(mongodb.NewUserRepository(db.Database()), bcrypt.New(0))
+	issuer, err := jwt.NewIssuer(cfg.JWTSecret, accessTokenTTL, time.Now)
+	if err != nil {
+		return err
+	}
+	auth := service.NewAuthService(users, issuer, mongodb.NewRefreshTokenStore(db.Database()),
+		service.SystemClock{}, service.DefaultRefreshTTL)
+
+	app := apphttp.NewApp(db, apphttp.Deps{Users: users, Auth: auth})
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- app.Listen(":" + cfg.Port) }()

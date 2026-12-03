@@ -25,6 +25,12 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 - A malformed user ID (not a 24-character hex ObjectID) is treated as "not found", not as a server error.
 - `Revoke` on the refresh token store is one conditional `UpdateOne` (`revoked_at` must be null), which MongoDB applies atomically; the integration tests run 20 concurrent revokes and refreshes and expect exactly one winner.
 - Integration tests are behind the `integration` build tag and use a throw-away database per test: `make test-integration`. Set `MONGO_HOST_PORT` in `.env` if port 27017 is already taken.
+- Endpoints: `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout` are public. `POST/GET /users` and `GET/PATCH/DELETE /users/:id` need `Authorization: Bearer <access token>`. `POST /users` does the same as `/auth/register` for a logged-in caller, because the brief lists "create a new user" among the user operations.
+- The brief has no roles, so any authenticated user can read, update and delete any user.
+- Access tokens are stateless: after a user is deleted, an access token already issued stays valid until it expires (at most 15 minutes), though the user's refresh tokens stop working at once.
+- Every error response has the shape `{"error": {"code", "message", "field"?}}`. Unexpected errors are logged and shown as a generic 500. Unknown JSON fields and trailing data are rejected with 400.
+- Request bodies are limited to 64 KB, and the server sets read, write and idle timeouts. An oversized body is rejected by the HTTP server itself with a plain 413, before any handler runs.
+- The request log has method, path, status and duration. The query string and headers are never logged.
 - Login failures return one generic error, so a caller cannot tell whether an email exists.
 - Passwords are hashed with bcrypt (inputs longer than 72 bytes are rejected, because bcrypt ignores the rest).
 

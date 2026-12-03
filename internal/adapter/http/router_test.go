@@ -18,7 +18,7 @@ type fakePinger struct{ err error }
 func (f fakePinger) Ping(context.Context) error { return f.err }
 
 // get sends a GET request and returns the status code and the decoded JSON body.
-func get(t *testing.T, app *fiber.App, path string) (int, map[string]string) {
+func get(t *testing.T, app *fiber.App, path string) (int, map[string]any) {
 	t.Helper()
 
 	resp, err := app.Test(httptest.NewRequest(nethttp.MethodGet, path, nil))
@@ -33,7 +33,7 @@ func get(t *testing.T, app *fiber.App, path string) (int, map[string]string) {
 	}
 
 	// Only JSON responses are decoded; a plain-text 404 leaves body nil.
-	var body map[string]string
+	var body map[string]any
 	if strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
 		if err := json.Unmarshal(raw, &body); err != nil {
 			t.Fatalf("body of %s is not valid JSON: %q", path, raw)
@@ -44,7 +44,7 @@ func get(t *testing.T, app *fiber.App, path string) (int, map[string]string) {
 
 func TestHealthz(t *testing.T) {
 	// Liveness must not depend on any dependency, even a nil one.
-	code, body := get(t, NewApp(nil), "/healthz")
+	code, body := get(t, NewApp(nil, Deps{}), "/healthz")
 
 	if code != nethttp.StatusOK {
 		t.Fatalf("status = %d, want %d", code, nethttp.StatusOK)
@@ -68,7 +68,7 @@ func TestReadyz(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			code, body := get(t, NewApp(tt.db), "/readyz")
+			code, body := get(t, NewApp(tt.db, Deps{}), "/readyz")
 
 			if code != tt.wantCode {
 				t.Fatalf("status = %d, want %d", code, tt.wantCode)
@@ -82,7 +82,7 @@ func TestReadyz(t *testing.T) {
 
 func TestReadyzDoesNotLeakErrorDetails(t *testing.T) {
 	secret := "mongodb://user:hunter2@internal-host:27017"
-	_, body := get(t, NewApp(fakePinger{err: errors.New(secret)}), "/readyz")
+	_, body := get(t, NewApp(fakePinger{err: errors.New(secret)}, Deps{}), "/readyz")
 
 	for k, v := range body {
 		if v == secret || k == "error" {
@@ -92,7 +92,7 @@ func TestReadyzDoesNotLeakErrorDetails(t *testing.T) {
 }
 
 func TestUnknownRouteIs404(t *testing.T) {
-	code, _ := get(t, NewApp(nil), "/nope")
+	code, _ := get(t, NewApp(nil, Deps{}), "/nope")
 
 	if code != nethttp.StatusNotFound {
 		t.Fatalf("status = %d, want %d", code, nethttp.StatusNotFound)
