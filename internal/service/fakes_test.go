@@ -134,3 +134,125 @@ func (fakeHasher) Compare(hash, p string) error {
 	}
 	return nil
 }
+
+// fakeClock is a settable Clock.
+type fakeClock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func newFakeClock() *fakeClock { return &fakeClock{t: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)} }
+
+func (c *fakeClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+
+func (c *fakeClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.t = c.t.Add(d)
+}
+
+// fakeIssuer makes tokens of the form "access.<userID>" and can be told to fail.
+type fakeIssuer struct {
+	clock    *fakeClock
+	issueErr error
+}
+
+func (i fakeIssuer) Issue(userID string) (string, time.Time, error) {
+	if i.issueErr != nil {
+		return "", time.Time{}, i.issueErr
+	}
+	return "access." + userID, i.clock.Now().Add(15 * time.Minute), nil
+}
+
+func (fakeIssuer) Verify(token string) (string, error) {
+	const prefix = "access."
+	if len(token) <= len(prefix) || token[:len(prefix)] != prefix {
+		return "", domain.ErrInvalidToken
+	}
+	return token[len(prefix):], nil
+}
+
+// fakeTokenStore is an in-memory RefreshTokenStore with atomic Revoke, like the real one must be.
+type fakeTokenStore struct {
+	mu        sync.Mutex
+	tokens    map[string]domain.RefreshToken // by hash
+	err       error                          // when set, every call fails with it
+	createErr error                          // when set, only Create fails
+}
+
+func newFakeTokenStore() *fakeTokenStore {
+	return &fakeTokenStore{tokens: map[string]domain.RefreshToken{}}
+}
+
+func (s *fakeTokenStore) Create(_ context.Context, t domain.RefreshToken) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return s.err
+	}
+	if s.createErr != nil {
+		return s.createErr
+	}
+	s.tokens[t.TokenHash] = t
+	return nil
+}
+
+func (s *fakeTokenStore) GetByHash(_ context.Context, hash string) (domain.RefreshToken, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return domain.RefreshToken{}, s.err
+	}
+	t, ok := s.tokens[hash]
+	if !ok {
+		return domain.RefreshToken{}, domain.ErrNotFound
+	}
+	return t, nil
+}
+
+func (s *fakeTokenStore) Revoke(_ context.Context, hash string, at time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return false, s.err
+	}
+	t, ok := s.tokens[hash]
+	if !ok || t.RevokedAt != nil {
+		return false, nil
+	}
+	t.RevokedAt = &at
+	s.tokens[hash] = t
+	return true, nil
+}
+
+func (s *fakeTokenStore) RevokeFamily(_ context.Context, familyID string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return s.err
+	}
+	for h, t := range s.tokens {
+		if t.FamilyID == familyID && t.RevokedAt == nil {
+			t.RevokedAt = &at
+			s.tokens[h] = t
+		}
+	}
+	return nil
+}
+
+// countActive returns how many records are not revoked.
+func (s *fakeTokenStore) countActive() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, t := range s.tokens {
+		if t.RevokedAt == nil {
+			n++
+		}
+	}
+	return n
+}

@@ -9,13 +9,18 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 
 ## Authentication
 
-- Access token: JWT signed with HS256 as required by the brief. Short lifetime (planned 15 minutes). The verifier pins the algorithm to HS256 and requires `exp`.
+- Access token: JWT signed with HS256 as required by the brief. Short lifetime (15 minutes). The verifier pins the algorithm to HS256 and requires `exp`.
 - The signing secret comes from the environment. The service refuses to start if it is missing or shorter than 32 bytes.
 - Refresh token (extra, not in the brief): a random opaque string, not a JWT.
   - Only its SHA-256 hash is stored in MongoDB.
   - Every refresh issues a new pair and revokes the old token (rotation).
   - Re-using a revoked refresh token revokes the whole token family (assumed theft).
   - Logout revokes the family. A TTL index removes expired records.
+- JWT library: `github.com/golang-jwt/jwt/v5`. Tokens carry only `sub`, `iat` and `exp`. A token without `exp` or `sub`, or signed with any other algorithm (including `none`), is rejected.
+- Refresh token lifetime: 7 days. Refresh and logout errors do not say whether a token was unknown, expired or revoked.
+- Refresh rotation is made safe against concurrent use: the store revokes a token with one atomic compare-and-set, so if two requests present the same token only one succeeds, and the other counts as re-use and revokes the family.
+- A refresh token whose user no longer exists is rejected and its family revoked.
+- Logout is idempotent: an unknown or empty token is not an error.
 - Login failures return one generic error, so a caller cannot tell whether an email exists.
 - Passwords are hashed with bcrypt (inputs longer than 72 bytes are rejected, because bcrypt ignores the rest).
 

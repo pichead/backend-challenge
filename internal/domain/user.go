@@ -24,7 +24,23 @@ var (
 	// ErrInvalidCredentials is the single error for any login failure,
 	// so a caller cannot tell whether the email exists.
 	ErrInvalidCredentials = errors.New("invalid email or password")
+	// ErrInvalidToken means an access token is malformed, expired or not signed by us.
+	ErrInvalidToken = errors.New("invalid access token")
+	// ErrInvalidRefreshToken covers unknown, expired, revoked and re-used refresh
+	// tokens alike, so a caller cannot tell which case it hit.
+	ErrInvalidRefreshToken = errors.New("invalid refresh token")
 )
+
+// RefreshToken is the stored record of an issued refresh token. Only the
+// SHA-256 hash of the token is kept, never the token itself.
+// All tokens created by rotating one login share a FamilyID.
+type RefreshToken struct {
+	TokenHash string
+	FamilyID  string
+	UserID    string
+	ExpiresAt time.Time
+	RevokedAt *time.Time
+}
 
 // ValidationError describes one invalid input field.
 type ValidationError struct {
