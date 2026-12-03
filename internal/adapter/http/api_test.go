@@ -112,7 +112,7 @@ func (e *env) do(t *testing.T, method, path, token, body string) (int, map[strin
 	if err != nil {
 		t.Fatalf("%s %s: %v", method, path, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, _ := io.ReadAll(resp.Body)
 	var out map[string]any
 	if len(raw) > 0 {
@@ -223,7 +223,7 @@ func TestBodyTooLarge(t *testing.T) {
 	// handler runs. Over a real connection that becomes a 413 response; the
 	// in-memory test transport reports it as an error instead.
 	if err == nil {
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		if resp.StatusCode != 413 {
 			t.Errorf("status = %d, want 413", resp.StatusCode)
 		}
@@ -306,7 +306,7 @@ func TestProtectedRoutesNeedAToken(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer resp.Body.Close()
+				defer func() { _ = resp.Body.Close() }()
 				var body map[string]any
 				_ = json.NewDecoder(resp.Body).Decode(&body)
 
@@ -332,7 +332,7 @@ func TestBearerSchemeIsCaseInsensitive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 200 {
 		t.Errorf("status = %d", resp.StatusCode)
 	}
@@ -447,7 +447,7 @@ func TestAPIRoutesAbsentWithoutDeps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 404 {
 		t.Errorf("status = %d, want 404", resp.StatusCode)
 	}

@@ -10,7 +10,7 @@ MONGO_HOST_PORT ?= 27017
 .PHONY: help build run proto test test-integration vet fmt tidy check up down logs clean
 
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-8s %s\n", $$1, $$2}'
+	@grep -hE '^[a-zA-Z_-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-17s %s\n", $$1, $$2}'
 
 build: ## Build the binary into bin/
 	go build -o $(BIN) ./cmd/api

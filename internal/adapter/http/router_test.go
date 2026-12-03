@@ -25,7 +25,7 @@ func get(t *testing.T, app *fiber.App, path string) (int, map[string]any) {
 	if err != nil {
 		t.Fatalf("request %s failed: %v", path, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {

@@ -1,6 +1,6 @@
 # Assumptions and design decisions
 
-Decisions made before implementation. They are revised as the work proceeds; each change is noted in the commit that makes it.
+The decisions behind the implementation, and what the brief left open.
 
 ## Framework
 
@@ -60,6 +60,7 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 - A design document only, no code, as the brief requires.
 - Assumption: 10 million tickets, each a 6-digit number. Numbers can repeat across tickets, so a ticket is not the same thing as a distinct number.
 
-## Not verified yet
+## Versions
 
-- Library versions (Fiber, MongoDB driver, JWT library) are chosen when each is added, and the Go toolchain installed here is checked for compatibility at that time.
+- Built and tested with Go 1.26, Fiber v3.7, MongoDB Go driver v2.10, golang-jwt v5.4, gRPC v1.85 and MongoDB 7 (from docker compose).
+- `go vet`, `golangci-lint` v2 (default linters), the unit tests with `-race` and the integration tests all pass.

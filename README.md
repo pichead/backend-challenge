@@ -51,7 +51,7 @@ Other commands (`make help` lists them all):
 | `make test` | Unit tests |
 | `make test-integration` | Integration tests against a real MongoDB |
 | `make check` | Format, vet and unit tests |
-| `make run` | Run the API on your machine (needs MongoDB and `JWT_SECRET`) |
+| `make run` | Run the API on your machine (needs `JWT_SECRET`, and `MONGO_URI` if MongoDB is not at `localhost:27017` without a password, e.g. `mongodb://app:<password>@127.0.0.1:27017/?authSource=admin` for the compose database) |
 | `make proto` | Regenerate the gRPC code |
 
 > **Port 27017 already in use?** If MongoDB is installed on your machine, set `MONGO_HOST_PORT=27018` (or any free port) in `.env`. The same works for `API_PORT` and `GRPC_HOST_PORT`.
@@ -292,6 +292,7 @@ Dependencies point inward: adapters know the service layer, the service layer kn
 make test                # unit tests, no database needed
 go test -race ./...      # with the race detector
 make test-integration    # starts MongoDB with docker compose and runs the integration tests
+golangci-lint run ./...  # optional, golangci-lint v2 built with Go 1.26 or newer
 ```
 
 - Business rules are tested against in-memory fakes of the repository, token store, hasher, clock and token issuer (so MongoDB is mocked, as the brief asks).

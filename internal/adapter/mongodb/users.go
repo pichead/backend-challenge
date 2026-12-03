@@ -59,7 +59,7 @@ func (r *UserRepository) Create(ctx context.Context, u domain.User) (domain.User
 		if mongo.IsDuplicateKeyError(err) {
 			return domain.User{}, domain.ErrEmailTaken
 		}
-		return domain.User{}, fmt.Errorf("insert user: %w", err)
+		return domain.User{}, fmt.Errorf("mongodb insert user: %w", err)
 	}
 	return doc.toDomain(), nil
 }
@@ -83,7 +83,7 @@ func (r *UserRepository) findOne(ctx context.Context, filter bson.D) (domain.Use
 		return domain.User{}, domain.ErrNotFound
 	}
 	if err != nil {
-		return domain.User{}, fmt.Errorf("find user: %w", err)
+		return domain.User{}, fmt.Errorf("mongodb find user: %w", err)
 	}
 	return doc.toDomain(), nil
 }
@@ -92,11 +92,11 @@ func (r *UserRepository) findOne(ctx context.Context, filter bson.D) (domain.Use
 func (r *UserRepository) List(ctx context.Context) ([]domain.User, error) {
 	cur, err := r.coll.Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
 	if err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
+		return nil, fmt.Errorf("mongodb list users: %w", err)
 	}
 	var docs []userDoc
 	if err := cur.All(ctx, &docs); err != nil {
-		return nil, fmt.Errorf("read users: %w", err)
+		return nil, fmt.Errorf("mongodb read users: %w", err)
 	}
 	users := make([]domain.User, 0, len(docs))
 	for _, d := range docs {
@@ -126,7 +126,7 @@ func (r *UserRepository) Update(ctx context.Context, u domain.User) (domain.User
 	case mongo.IsDuplicateKeyError(err):
 		return domain.User{}, domain.ErrEmailTaken
 	case err != nil:
-		return domain.User{}, fmt.Errorf("update user: %w", err)
+		return domain.User{}, fmt.Errorf("mongodb update user: %w", err)
 	}
 	return doc.toDomain(), nil
 }
@@ -138,7 +138,7 @@ func (r *UserRepository) Delete(ctx context.Context, id string) error {
 	}
 	res, err := r.coll.DeleteOne(ctx, bson.D{{Key: "_id", Value: oid}})
 	if err != nil {
-		return fmt.Errorf("delete user: %w", err)
+		return fmt.Errorf("mongodb delete user: %w", err)
 	}
 	if res.DeletedCount == 0 {
 		return domain.ErrNotFound
@@ -150,7 +150,7 @@ func (r *UserRepository) Delete(ctx context.Context, id string) error {
 func (r *UserRepository) Count(ctx context.Context) (int64, error) {
 	n, err := r.coll.CountDocuments(ctx, bson.D{})
 	if err != nil {
-		return 0, fmt.Errorf("count users: %w", err)
+		return 0, fmt.Errorf("mongodb count users: %w", err)
 	}
 	return n, nil
 }

@@ -45,7 +45,7 @@ func (s *RefreshTokenStore) Create(ctx context.Context, t domain.RefreshToken) e
 		RevokedAt: t.RevokedAt,
 	}
 	if _, err := s.coll.InsertOne(ctx, doc); err != nil {
-		return fmt.Errorf("insert refresh token: %w", err)
+		return fmt.Errorf("mongodb insert refresh token: %w", err)
 	}
 	return nil
 }
@@ -57,7 +57,7 @@ func (s *RefreshTokenStore) GetByHash(ctx context.Context, hash string) (domain.
 		return domain.RefreshToken{}, domain.ErrNotFound
 	}
 	if err != nil {
-		return domain.RefreshToken{}, fmt.Errorf("find refresh token: %w", err)
+		return domain.RefreshToken{}, fmt.Errorf("mongodb find refresh token: %w", err)
 	}
 	return domain.RefreshToken{
 		TokenHash: doc.TokenHash,
@@ -77,7 +77,7 @@ func (s *RefreshTokenStore) Revoke(ctx context.Context, hash string, at time.Tim
 		bson.D{{Key: "$set", Value: bson.D{{Key: "revoked_at", Value: at.UTC()}}}},
 	)
 	if err != nil {
-		return false, fmt.Errorf("revoke refresh token: %w", err)
+		return false, fmt.Errorf("mongodb revoke refresh token: %w", err)
 	}
 	return res.MatchedCount == 1, nil
 }
@@ -88,7 +88,7 @@ func (s *RefreshTokenStore) RevokeFamily(ctx context.Context, familyID string, a
 		bson.D{{Key: "$set", Value: bson.D{{Key: "revoked_at", Value: at.UTC()}}}},
 	)
 	if err != nil {
-		return fmt.Errorf("revoke token family: %w", err)
+		return fmt.Errorf("mongodb revoke token family: %w", err)
 	}
 	return nil
 }
