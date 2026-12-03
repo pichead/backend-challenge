@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/pichead/backend-challenge/internal/adapter/bcrypt"
+	"github.com/pichead/backend-challenge/internal/adapter/grpcapi"
 	apphttp "github.com/pichead/backend-challenge/internal/adapter/http"
 	"github.com/pichead/backend-challenge/internal/adapter/jwt"
 	"github.com/pichead/backend-challenge/internal/adapter/mongodb"
@@ -90,8 +92,19 @@ func run() error {
 
 	app := apphttp.NewApp(db, apphttp.Deps{Users: users, Auth: auth})
 
-	serveErr := make(chan error, 1)
+	grpcListener, err := net.Listen("tcp", ":"+cfg.GRPCPort)
+	if err != nil {
+		return fmt.Errorf("grpc listen: %w", err)
+	}
+	grpcServer := grpcapi.NewServer(users, auth, nil)
+
+	serveErr := make(chan error, 2)
 	go func() { serveErr <- app.Listen(":" + cfg.Port) }()
+	go func() {
+		if err := grpcServer.Serve(grpcListener); err != nil {
+			serveErr <- fmt.Errorf("grpc serve: %w", err)
+		}
+	}()
 
 	select {
 	case err := <-serveErr:
@@ -104,6 +117,17 @@ func run() error {
 	defer cancelShutdown()
 	if err := app.ShutdownWithContext(shutdownCtx); err != nil {
 		return fmt.Errorf("http shutdown: %w", err)
+	}
+	// GracefulStop waits for running calls; if they overrun the deadline, cut them off.
+	grpcStopped := make(chan struct{})
+	go func() {
+		grpcServer.GracefulStop()
+		close(grpcStopped)
+	}()
+	select {
+	case <-grpcStopped:
+	case <-shutdownCtx.Done():
+		grpcServer.Stop()
 	}
 	log.Println("shutdown complete")
 	return nil

@@ -42,6 +42,12 @@ Decisions made before implementation. They are revised as the work proceeds; eac
 - Password hashes are never returned in any response.
 - Update accepts `name` and `email` only, as in the brief.
 
+## gRPC and API docs
+
+- gRPC (bonus) has `CreateUser` and `GetUser`, both needing the same access token as the REST API in the `authorization` metadata. It uses plaintext on port 9090: TLS is assumed to be added by whatever sits in front of it in production. Server reflection is off.
+- The Bruno collection is written by hand in Bruno's `.bru` text format and follows the real request flow. It has not been run with the Bruno tool yet, so run it once (`cd bruno && npx @usebruno/cli run --env local`) before relying on it.
+- Two access tokens issued in the same second for the same user are identical, because the claims are only `sub`, `iat` and `exp`. This does no harm: they expire together and carry no extra rights.
+
 ## Background task
 
 - A goroutine logs the total number of users every 10 seconds. It stops when the application context is cancelled (graceful shutdown).

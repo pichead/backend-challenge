@@ -1,0 +1,37 @@
+meta {
+  name: 11 Create user (needs token)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/users
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Bob",
+    "email": "bob.{{$timestamp}}@example.com",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("otherUserId", res.body.id);
+  }
+}
+
+assert {
+  res.status: eq 201
+}

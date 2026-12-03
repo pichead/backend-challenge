@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/pichead/backend-challenge/internal/adapter/grpcapi/userpb;userpb";
+
+// UserService exposes a subset of the REST API. Every call needs an access
+// token in the "authorization" metadata, in the form "Bearer <token>" (the
+// same token that POST /auth/login returns).
+service UserService {
+  // CreateUser registers a user. Errors: INVALID_ARGUMENT, ALREADY_EXISTS, UNAUTHENTICATED.
+  rpc CreateUser(CreateUserRequest) returns (User);
+  // GetUser returns one user. Errors: NOT_FOUND, UNAUTHENTICATED.
+  rpc GetUser(GetUserRequest) returns (User);
+}
+
+// User never carries the password or its hash.
+message User {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message CreateUserRequest {
+  string name = 1;
+  string email = 2;
+  string password = 3;
+}
+
+message GetUserRequest {
+  string id = 1;
+}

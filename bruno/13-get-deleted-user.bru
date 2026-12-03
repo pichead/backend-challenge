@@ -1,0 +1,20 @@
+meta {
+  name: 13 Get deleted user (404)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/users/{{otherUserId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.error.code: eq not_found
+}

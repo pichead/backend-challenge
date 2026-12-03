@@ -15,5 +15,5 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 # distroless/static: no shell, no package manager; "nonroot" runs as uid 65532.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/api /api
-EXPOSE 8080
+EXPOSE 8080 9090
 ENTRYPOINT ["/api"]

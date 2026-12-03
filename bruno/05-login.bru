@@ -1,0 +1,40 @@
+meta {
+  name: 05 Login
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("accessToken", res.body.access_token);
+    bru.setVar("refreshToken", res.body.refresh_token);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq Bearer
+  res.body.expires_in: gt 0
+}
+
+docs {
+  Returns an access token (JWT, 15 minutes) and a refresh token (7 days).
+  The script stores both for the next requests.
+}

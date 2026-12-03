@@ -1,0 +1,38 @@
+meta {
+  name: 14 Refresh tokens
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "refresh_token": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    // Keep the used token to try re-using it in the next request.
+    bru.setVar("oldRefreshToken", bru.getVar("refreshToken"));
+    bru.setVar("accessToken", res.body.access_token);
+    bru.setVar("refreshToken", res.body.refresh_token);
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Rotation: you get a new pair and the old refresh token stops working.
+}

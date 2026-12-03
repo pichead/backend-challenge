@@ -21,14 +21,14 @@ func TestLoad(t *testing.T) {
 		{
 			name: "defaults",
 			env:  map[string]string{"JWT_SECRET": goodSecret},
-			want: Config{Port: "8080", MongoURI: "mongodb://localhost:27017", MongoDB: "backend_challenge", JWTSecret: goodSecret},
+			want: Config{Port: "8080", GRPCPort: "9090", MongoURI: "mongodb://localhost:27017", MongoDB: "backend_challenge", JWTSecret: goodSecret},
 		},
 		{
 			name: "all values set",
 			env: map[string]string{
-				"PORT": "9000", "MONGO_URI": "mongodb://mongo:27017", "MONGO_DB": "x", "JWT_SECRET": goodSecret,
+				"PORT": "9000", "GRPC_PORT": "9001", "MONGO_URI": "mongodb://mongo:27017", "MONGO_DB": "x", "JWT_SECRET": goodSecret,
 			},
-			want: Config{Port: "9000", MongoURI: "mongodb://mongo:27017", MongoDB: "x", JWTSecret: goodSecret},
+			want: Config{Port: "9000", GRPCPort: "9001", MongoURI: "mongodb://mongo:27017", MongoDB: "x", JWTSecret: goodSecret},
 		},
 		{
 			name:    "missing secret",
@@ -49,6 +49,16 @@ func TestLoad(t *testing.T) {
 			name:    "port out of range",
 			env:     map[string]string{"JWT_SECRET": goodSecret, "PORT": "70000"},
 			wantErr: "PORT",
+		},
+		{
+			name:    "grpc port not a number",
+			env:     map[string]string{"JWT_SECRET": goodSecret, "GRPC_PORT": "abc"},
+			wantErr: "GRPC_PORT",
+		},
+		{
+			name:    "ports must differ",
+			env:     map[string]string{"JWT_SECRET": goodSecret, "PORT": "9000", "GRPC_PORT": "9000"},
+			wantErr: "must differ",
 		},
 		{
 			name:    "reports every problem",

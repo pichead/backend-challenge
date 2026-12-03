@@ -1,0 +1,34 @@
+meta {
+  name: 10 Update user
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/users/{{userId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "name": "Ann Updated"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.name: eq Ann Updated
+}
+
+docs {
+  Send `name`, `email` or both. Fields you leave out stay as they are.
+}

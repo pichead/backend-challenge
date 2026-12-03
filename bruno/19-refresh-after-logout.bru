@@ -1,0 +1,26 @@
+meta {
+  name: 19 Refresh after logout (401)
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "refresh_token": "{{refreshToken}}"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.error.code: eq invalid_refresh_token
+}

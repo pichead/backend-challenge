@@ -1,0 +1,29 @@
+meta {
+  name: 04 Register invalid input (400)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "",
+    "email": "not-an-email",
+    "password": "short"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error.code: eq validation_error
+  res.body.error.field: eq name
+}

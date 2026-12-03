@@ -1,0 +1,31 @@
+meta {
+  name: 15 Re-use old refresh token (401)
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "refresh_token": "{{oldRefreshToken}}"
+  }
+}
+
+assert {
+  res.status: eq 401
+  res.body.error.code: eq invalid_refresh_token
+}
+
+docs {
+  Using an already-used refresh token looks like theft, so the whole token family is revoked.
+  The next request proves it: even the newest refresh token no longer works.
+}

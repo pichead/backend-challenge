@@ -1,0 +1,45 @@
+meta {
+  name: 02 Register
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Ann",
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+script:pre-request {
+  // A fresh email on every run, so the collection can be run again and again.
+  bru.setVar("email", "ann." + Date.now() + "@example.com");
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar("userId", res.body.id);
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.id: isString
+  res.body.password: isUndefined
+  res.body.password_hash: isUndefined
+}
+
+docs {
+  Creates a user. The email is lower-cased and trimmed. The response never contains the password.
+}
